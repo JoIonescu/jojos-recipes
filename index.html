@@ -611,11 +611,11 @@ function buildRecipeHTML(r){
   var html='';
   if(r.ingredients&&r.ingredients.length){
     html+='<div class="sec-title">Ingredients</div>';
-    r.ingredients.forEach(function(ing){html+='<div class="ing-row"><span style="color:#c4854a;font-size:20px;line-height:1.1;flex-shrink:0">\u00b7</span><span>'+escH(ing)+'</span></div>';});
+    r.ingredients.forEach(function(ing){if(!ing&&ing!==0)return;html+='<div class="ing-row"><span style="color:#c4854a;font-size:20px;line-height:1.1;flex-shrink:0">\u00b7</span><span>'+escH(ing)+'</span></div>';});
   }
   if(r.steps&&r.steps.length){
     html+='<div class="sec-title">Preparation</div>';
-    r.steps.forEach(function(step,i){html+='<div class="step-row"><span class="step-num">'+(i+1)+'</span><span style="line-height:1.7">'+escH(step.replace(/^Step\s*\d+[:.]\s*/i,''))+'</span></div>';});
+    r.steps.forEach(function(step,i){if(!step&&step!==0)return;html+='<div class="step-row"><span class="step-num">'+(i+1)+'</span><span style="line-height:1.7">'+escH(String(step).replace(/^Step\s*\d+[:.]\s*/i,''))+'</span></div>';});
   }
   if(r.notes)html+='<div class="sec-title">Recipe Notes</div><div class="notes-box">'+escH(r.notes)+'</div>';
   return html;
