@@ -458,7 +458,7 @@ function updateSelected(patch){
 function ghToken(){ return localStorage.getItem(GH_TOKEN_KEY)||''; }
 function gistSaveAll(list){
   var token=ghToken();
-  if(!token) return Promise.resolve();
+  if(!token) return Promise.reject(new Error('No GitHub token saved.'));
   var gistId=localStorage.getItem(GH_GIST_KEY);
   var content=JSON.stringify(list);
   var fileBody={'jojos-recipes.json':{content:content}};
@@ -467,14 +467,18 @@ function gistSaveAll(list){
       method:'PATCH',
       headers:{'Content-Type':'application/json','Authorization':'token '+token},
       body:JSON.stringify({files:fileBody})
+    }).then(function(r){
+      if(!r.ok) return r.json().then(function(d){throw new Error(d.message||'GitHub error '+r.status);});
     });
   } else {
     return fetch('https://api.github.com/gists',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'token '+token},
       body:JSON.stringify({description:"Jojo's Recipes",public:false,files:fileBody})
-    }).then(function(r){return r.json();})
-      .then(function(data){if(data.id)localStorage.setItem(GH_GIST_KEY,data.id);});
+    }).then(function(r){
+      if(!r.ok) return r.json().then(function(d){throw new Error(d.message||'GitHub error '+r.status);});
+      return r.json();
+    }).then(function(data){if(data.id)localStorage.setItem(GH_GIST_KEY,data.id);});
   }
 }
 function parseGistList(text){
