@@ -609,13 +609,15 @@ function renderList(){
 function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function buildRecipeHTML(r){
   var html='';
-  if(r.ingredients&&r.ingredients.length){
+  var ings=Array.isArray(r.ingredients)?r.ingredients:(typeof r.ingredients==='string'?r.ingredients.split(/\n+/).filter(Boolean):[]);
+  var steps=Array.isArray(r.steps)?r.steps:(typeof r.steps==='string'?r.steps.split(/\n+/).filter(Boolean):[]);
+  if(ings.length){
     html+='<div class="sec-title">Ingredients</div>';
-    r.ingredients.forEach(function(ing){if(!ing&&ing!==0)return;html+='<div class="ing-row"><span style="color:#c4854a;font-size:20px;line-height:1.1;flex-shrink:0">\u00b7</span><span>'+escH(ing)+'</span></div>';});
+    ings.forEach(function(ing){if(!ing&&ing!==0)return;html+='<div class="ing-row"><span style="color:#c4854a;font-size:20px;line-height:1.1;flex-shrink:0">\u00b7</span><span>'+escH(String(ing))+'</span></div>';});
   }
-  if(r.steps&&r.steps.length){
+  if(steps.length){
     html+='<div class="sec-title">Preparation</div>';
-    r.steps.forEach(function(step,i){if(!step&&step!==0)return;html+='<div class="step-row"><span class="step-num">'+(i+1)+'</span><span style="line-height:1.7">'+escH(String(step).replace(/^Step\s*\d+[:.]\s*/i,''))+'</span></div>';});
+    steps.forEach(function(step,i){if(!step&&step!==0)return;html+='<div class="step-row"><span class="step-num">'+(i+1)+'</span><span style="line-height:1.7">'+escH(String(step).replace(/^Step\s*\d+[:.]\s*/i,''))+'</span></div>';});
   }
   if(r.notes)html+='<div class="sec-title">Recipe Notes</div><div class="notes-box">'+escH(r.notes)+'</div>';
   return html;
