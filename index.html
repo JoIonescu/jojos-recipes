@@ -692,9 +692,11 @@ function renderEdit(){
   document.getElementById('edit-cooktime').value=r.cookTime||'';
   document.getElementById('edit-notes').value=r.notes||'';
   var il=document.getElementById('edit-ingredients-list');il.innerHTML='';
-  (r.ingredients||[]).forEach(function(ing){addIngRow(ing);});
+  var eIngs=Array.isArray(r.ingredients)?r.ingredients:(typeof r.ingredients==='string'?r.ingredients.split(/\n+/).filter(Boolean):[]);
+  eIngs.forEach(function(ing){addIngRow(ing);});
   var sl=document.getElementById('edit-steps-list');sl.innerHTML='';
-  (r.steps||[]).forEach(function(step){addStepRow(step);});
+  var eSteps=Array.isArray(r.steps)?r.steps:(typeof r.steps==='string'?r.steps.split(/\n+/).filter(Boolean):[]);
+  eSteps.forEach(function(step){addStepRow(step);});
   document.getElementById('edit-add-ingredient').onclick=function(){addIngRow('');};
   document.getElementById('edit-add-step').onclick=function(){addStepRow('');};
   document.getElementById('edit-save-btn').onclick=function(){
