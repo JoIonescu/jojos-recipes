@@ -477,6 +477,18 @@ function gistSaveAll(list){
       .then(function(data){if(data.id)localStorage.setItem(GH_GIST_KEY,data.id);});
   }
 }
+function parseGistList(text){
+  try{
+    var list=JSON.parse(text);
+    if(!Array.isArray(list)) return [];
+    return list.map(function(r){
+      if(!r.photos)r.photos=[null,null];
+      if(r.done===undefined)r.done=false;
+      if(r.myNotes===undefined)r.myNotes='';
+      return r;
+    });
+  }catch(e){return [];}
+}
 function gistLoad(){
   var token=ghToken();
   var gistId=localStorage.getItem(GH_GIST_KEY);
@@ -486,13 +498,14 @@ function gistLoad(){
   }).then(function(r){return r.json();})
     .then(function(data){
       if(!data.files||!data.files['jojos-recipes.json']) return [];
-      var list=JSON.parse(data.files['jojos-recipes.json'].content);
-      return list.map(function(r){
-        if(!r.photos)r.photos=[null,null];
-        if(r.done===undefined)r.done=false;
-        if(!r.myNotes)r.myNotes='';
-        return r;
-      });
+      var file=data.files['jojos-recipes.json'];
+      // GitHub truncates files over 1MB — fetch raw content if needed
+      if(file.truncated && file.raw_url){
+        return fetch(file.raw_url,{headers:{'Authorization':'token '+token}})
+          .then(function(r){return r.text();})
+          .then(function(text){return parseGistList(text);});
+      }
+      return parseGistList(file.content||'[]');
     });
 }
 
@@ -862,7 +875,11 @@ function initBackup(){
         var byId={};recipes.forEach(function(r){byId[r.id]=r;});
         gR.forEach(function(r){
           var local=byId[r.id];
-          if(local){r.photos=(r.photos||[null,null]).map(function(p,i){return p||(local.photos&&local.photos[i])||null;});}
+          if(local){
+            r.myNotes=local.myNotes!==undefined?local.myNotes:r.myNotes;
+            r.done=local.done!==undefined?local.done:r.done;
+            r.photos=(local.photos||[null,null]).map(function(p,i){return p||(r.photos&&r.photos[i])||null;});
+          }
           byId[r.id]=r;
         });
         recipes=Object.keys(byId).map(function(k){return byId[k];});
