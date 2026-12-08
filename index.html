@@ -528,12 +528,19 @@ function sbUploadPhoto(recipeId,slotIdx,dataUrl){
 }
 
 // ── Claude API ────────────────────────────────────────────────────────────────
-var SYSTEM='You are a recipe extraction assistant. Return ONLY a valid JSON object, no markdown, no fences. Structure: {"name":"Recipe Name","category":"Main/Dessert/Breakfast/Snack/Soup/Salad","cuisine":"Italian/French/Asian/etc","servings":4,"prepTime":"15 min","cookTime":"30 min","ingredients":["item 1","item 2"],"steps":["First step","Second step"],"notes":"Optional original tips"}';
+var SYSTEM='You are a recipe extraction assistant. Return ONLY a valid JSON object, no markdown, no fences, no explanation before or after. Structure: {"name":"Recipe Name","category":"Main/Dessert/Breakfast/Snack/Soup/Salad","cuisine":"Italian/French/Asian/etc","servings":4,"prepTime":"15 min","cookTime":"30 min","ingredients":["item 1","item 2"],"steps":["First step","Second step"],"notes":"Optional original tips"}';
+function safeParseJSON(raw){
+  var clean=raw.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+  try{return JSON.parse(clean);}catch(e1){}
+  var m=clean.match(/\{[\s\S]*\}/);
+  if(m){try{return JSON.parse(m[0]);}catch(e2){throw new Error('JSON Parse error: '+e2.message);}}
+  throw new Error('JSON Parse error: could not find JSON in response');
+}
 function callClaude(messages){
   return fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
     headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,system:SYSTEM,messages:messages})
+    body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:2500,system:SYSTEM,messages:messages})
   }).then(function(r){return r.json();})
     .then(function(data){
       if(data.error) throw new Error(data.error.message);
@@ -546,13 +553,13 @@ function extractFromURL(url){
   return fetch('https://r.jina.ai/'+url,{headers:{'Accept':'text/plain'}})
     .then(function(r){if(!r.ok) throw new Error('Cannot fetch page');return r.text();})
     .then(function(txt){return callClaude([{role:'user',content:'Extract the recipe from this webpage:\n\n'+txt.slice(0,12000)}]);})
-    .then(function(raw){return JSON.parse(raw.replace(/```json|```/g,'').trim());});
+    .then(function(raw){return safeParseJSON(raw);});
 }
 function extractFromImage(b64,mime){
   return callClaude([{role:'user',content:[
     {type:'image',source:{type:'base64',media_type:mime,data:b64}},
     {type:'text',text:'Extract the recipe from this image.'}
-  ]}]).then(function(raw){return JSON.parse(raw.replace(/```json|```/g,'').trim());});
+  ]}]).then(function(raw){return safeParseJSON(raw);});
 }
 function requireApiKey(fn){
   if(apiKey){fn();return;}
